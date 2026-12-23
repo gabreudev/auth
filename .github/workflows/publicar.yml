@@ -1,0 +1,81 @@
+# Gera os instaladores. Numa tag de versão (v1.0.0), publica também em Releases.
+name: Instaladores
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm empacotar/ufpi-auth.spec
+      - name: Gerar o instalador
+        shell: pwsh
+        run: |
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          $versao = & dist\ufpi-auth\ufpi-auth.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "O programa empacotado não abriu." }
+          & $makensis "/DVERSAO=$versao" empacotar\instalador.nsi
+          if ($LASTEXITCODE -ne 0) { throw "O makensis falhou." }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/Instalar-Login-WiFi-UFPI.exe
+          if-no-files-found: error
+
+  linux:
+    # Versão antiga de propósito: o programa roda nela e nas distros mais novas.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Conferir a janela de senha (tkinter)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-tk
+          python -c "import tkinter"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm empacotar/ufpi-auth.spec
+      - run: |
+          dist/ufpi-auth --version
+          mv dist/ufpi-auth dist/ufpi-auth-linux-x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/ufpi-auth-linux-x86_64
+          if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: pronto
+          merge-multiple: true
+      - name: Conferir se a tag bate com a versão do código
+        run: |
+          versao=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' authufpi.py)
+          test "$TAG" = "v$versao" || { echo "Tag $TAG, mas o código está em $versao" >&2; exit 1; }
+      - run: gh release create "$TAG" pronto/* --verify-tag --generate-notes

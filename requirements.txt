@@ -1,0 +1,3 @@
+requests
+keyring
+plyer; platform_system == "Windows"
