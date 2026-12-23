@@ -13,7 +13,7 @@ Não precisa instalar Python nem mais nada. Instale **com internet** (em casa ou
 ### 🪟 Windows
 
 1. Baixe o **[Instalar-Login-WiFi-UFPI.exe](https://github.com/gabreudev/auth/releases/latest/download/Instalar-Login-WiFi-UFPI.exe)** e abra.
-2. No final, deixe marcado **Cadastrar meu usuário e senha agora** e clique em **Terminar**.
+2. No final, deixe marcado **Cadastrar meu usuário e senha agora** e clique em **Concluir**.
 3. Digite seu usuário e senha do SIGAA e clique em **Salvar**.
 
 Para conectar, abra **Login Wi-Fi UFPI** na Área de Trabalho ou aperte `Ctrl + Alt + L`.
