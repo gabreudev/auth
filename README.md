@@ -1,213 +1,135 @@
 # 📶 UFPI Network Auto-Auth
 
-Script em Python para autenticação rápida e automatizada na rede Wi-Fi/Portal Cativo da **UFPI (Universidade Federal do Piauí)**.
+Faz o login na rede Wi-Fi da **UFPI (Universidade Federal do Piauí)** com um clique, sem abrir o navegador. Funciona no Windows e no Linux.
 
-Com este script, você não precisa abrir o navegador toda vez que se conectar à rede da universidade. Além disso, o script emite notificações nativas no sistema informando se o login foi bem-sucedido ou se houve falha.
+Na primeira vez ele pede seu usuário e senha do SIGAA e guarda no seu computador. Depois é só usar o atalho. Não precisa mexer em código.
 
----
+> Projeto independente, feito por estudante. Não é um sistema oficial da UFPI.
 
-## 📋 Pré-requisitos (Linux)
+## 🚀 Instalação
 
-Antes de começar, certifique-se de ter os seguintes pacotes instalados no seu sistema:
+Não precisa instalar Python nem mais nada. Instale **com internet** (em casa ou no 4G), antes de precisar do login. Funciona no Windows 10 e 11 e em Linux de 64 bits (x86_64).
 
-- **Python 3** (com suporte a venv)
-- **Git**
-- **libnotify-bin** (para envio de notificações nativas via `notify-send`)
+### 🪟 Windows
 
-Em distribuições baseadas em Debian/Ubuntu:
+1. Baixe o **[Instalar-Login-WiFi-UFPI.exe](https://github.com/gabreudev/auth/releases/latest/download/Instalar-Login-WiFi-UFPI.exe)** e abra.
+2. No final, deixe marcado **Cadastrar meu usuário e senha agora** e clique em **Terminar**.
+3. Digite seu usuário e senha do SIGAA e clique em **Salvar**.
+
+Para conectar, abra **Login Wi-Fi UFPI** na Área de Trabalho ou aperte `Ctrl + Alt + L`.
+
+> O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura digital paga. Se você baixou pelo link acima, clique em **Mais informações > Executar assim mesmo**.
+
+### 🐧 Linux
+
+Rode no terminal e digite seu usuário e senha:
+
 ```bash
-sudo apt update
-sudo apt install python3 python3-venv python3-pip git libnotify-bin -y
+curl -fsSL https://raw.githubusercontent.com/gabreudev/auth/master/instalar-linux.sh | sh
 ```
 
-Em distribuições baseadas em Arch Linux:
+Para conectar, abra **Login Wi-Fi UFPI** no menu de aplicativos ou rode `ufpi-auth`.
+
+Para usar uma tecla de atalho, abra as configurações de teclado do seu sistema, crie um atalho personalizado e use o comando que o instalador mostrou (`/home/SEU_USUARIO/.local/bin/ufpi-auth`).
+
+### 🔄 Atualizar
+
+Instale de novo por cima. A conta salva continua lá.
+
+## ⚙️ Configuração
+
+A única coisa para configurar é a sua conta: o **mesmo usuário e senha do SIGAA** que você digita na tela de login do Wi-Fi. O instalador já pede. Se você pulou essa parte, o programa pergunta na primeira vez que abrir.
+
+### Conferir se deu certo
+
+Conecte no Wi-Fi da UFPI e abra **Login Wi-Fi UFPI**. Deve aparecer a notificação "Login realizado com sucesso!". Fora da UFPI, o normal é aparecer "O portal da UFPI não respondeu".
+
+### Trocar usuário ou senha
+
+Mudou a senha do SIGAA? Troque aqui também:
+
+- **Windows:** abra **Trocar usuário e senha da UFPI** no Menu Iniciar.
+- **Linux:** rode `ufpi-auth --configurar`.
+
+O usuário atual já vem preenchido. Para mantê-lo, digite só a senha nova.
+
+### Usar em outro campus
+
+O programa vem pronto para o campus de **Picos (CSHNB)**. Em outro campus, abra a tela de login do Wi-Fi no navegador, copie o endereço dela e rode, com o endereço entre aspas:
+
 ```bash
-sudo pacman -S python python-pip git libnotify
+# Linux
+ufpi-auth --portal "https://endereco-do-portal-do-seu-campus"
 ```
 
-Em distribuições baseadas em Fedora:
-```bash
-sudo dnf install python3 python3-pip git libnotify
+```powershell
+# Windows (PowerShell)
+& "$env:LOCALAPPDATA\Programs\ufpi-auth\ufpi-auth.exe" --portal "https://endereco-do-portal-do-seu-campus"
 ```
 
----
+Ele pede a conta e guarda o endereço. Só funciona se o portal do campus for do mesmo tipo do de Picos. Testou em outro campus? Conte numa [issue](https://github.com/gabreudev/auth/issues).
 
-## 🚀 Instalação e Configuração
+## ⌨️ Comandos
 
-### 1. Clonar o Repositório
+| Comando | O que faz |
+| --- | --- |
+| `ufpi-auth` | Conecta com a conta salva |
+| `ufpi-auth --configurar` | Cadastra ou troca usuário e senha |
+| `ufpi-auth --portal "URL"` | Usa o portal de outro campus e pede a conta |
+| `ufpi-auth --apagar` | Apaga a conta salva |
+| `ufpi-auth --help` | Mostra a ajuda |
 
-Escolha uma pasta de sua preferência (por exemplo, dentro da sua `home` ou `Documentos`) e clone o repositório:
+No Windows, troque `ufpi-auth` por `& "$env:LOCALAPPDATA\Programs\ufpi-auth\ufpi-auth.exe"` no PowerShell.
+
+### Conectar sozinho ao entrar no Wi-Fi (Linux com NetworkManager)
+
+Crie `/etc/NetworkManager/dispatcher.d/99-ufpi-auth.sh` com o conteúdo abaixo, trocando os valores de `USUARIO` e `WIFI`:
 
 ```bash
-cd ~
+#!/bin/bash
+USUARIO="seu_usuario_no_linux"
+WIFI="nome_do_wifi_da_ufpi"
+
+if [ "$2" = "up" ] && [ "$CONNECTION_ID" = "$WIFI" ]; then
+    CASA=$(getent passwd "$USUARIO" | cut -d: -f6)
+    runuser -u "$USUARIO" -- env HOME="$CASA" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u "$USUARIO")/bus" \
+        "$CASA/.local/bin/ufpi-auth"
+fi
+```
+
+Depois rode `sudo chmod 755 /etc/NetworkManager/dispatcher.d/99-ufpi-auth.sh`.
+
+## 🔒 Sua senha
+
+- Fica só no seu computador, no cofre de senhas do sistema: o Gerenciador de Credenciais no Windows e o do seu ambiente no Linux, como o GNOME Keyring.
+- Em Linux sem cofre, fica em `~/.config/ufpi-auth/conta.json`, sem criptografia, num arquivo que só o seu usuário pode ler. O programa avisa quando isso acontece.
+- É enviada apenas ao portal da UFPI. O programa **não valida o certificado** do portal, então use somente no Wi-Fi da UFPI: uma rede falsa com o mesmo nome poderia capturar a senha.
+
+## 🩺 Problemas comuns
+
+- **"O portal da UFPI não respondeu"**: você não está no Wi-Fi da UFPI ou seu campus usa outro portal.
+- **"A internet não liberou"**: quase sempre é usuário ou senha errados. O programa pergunta de novo na hora.
+- **"Falta seu usuário e senha"**: a conta ainda não foi cadastrada. Veja a seção Configuração, acima.
+- **`ufpi-auth: comando não encontrado` no Linux**: saia da sessão e entre de novo, ou use `~/.local/bin/ufpi-auth`.
+
+## 🗑️ Desinstalar
+
+- **Windows:** Configurações > Aplicativos > **Login Wi-Fi UFPI** > Desinstalar. A conta salva também é apagada.
+- **Linux:** `ufpi-auth --apagar && rm ~/.local/bin/ufpi-auth ~/.local/share/applications/ufpi-auth.desktop`
+
+## 🛠️ Para quem quer mexer no código
+
+```bash
 git clone https://github.com/gabreudev/auth.git
 cd auth
+python -m venv venv
+venv/bin/pip install -r requirements.txt    # no Windows: venv\Scripts\pip
+venv/bin/python authufpi.py --help          # no Windows: venv\Scripts\python
 ```
 
-### 2. Criar o Ambiente Virtual (`venv`) e Instalar Dependências
-
-Crie um ambiente virtual para isolar as dependências e instale as bibliotecas necessárias:
-
-```bash
-# Cria o ambiente virtual na pasta 'venv'
-python3 -m venv venv
-
-# Ativa o ambiente e instala as dependências
-source venv/bin/activate
-pip install requests plyer
-```
-
-> 💡 **Por que usar venv?** Apontando diretamente para o executável `venv/bin/python`, o script executa sem conflito com o Python do sistema e sem exigir ativação manual em atalhos.
-
-### 3. Configurar suas Credenciais
-
-Abra o arquivo [`authufpi.py`](file:///home/gabriel/Documentos/frescagens/auth/authufpi.py) em seu editor de texto favorito (ex: `nano`, `vim`, VS Code):
-
-```bash
-nano authufpi.py
-```
-
-Substitua os campos `[SIGAA_USER]` e `[PASSWORD]` pelos seus dados de acesso:
-
-```python
-payload = {
-    "buttonClicked": "0",
-    "redirect_url": "",
-    "err_flag": "0",
-    "inputStr": "",
-    "escapeUser": "",
-    "preauthid": "",
-    "user": "seu_usuario_aqui",
-    "passwd": "sua_senha_aqui",
-    "ok": "Login"
-}
-```
-
-> **Nota:** Se você estuda em outro campus da UFPI que utiliza uma URL diferente, altere a variável `url` no topo do script para o endereço correspondente ao seu campus.
-
-### 4. Testar a Execução
-
-Conecte-se ao Wi-Fi da UFPI e execute o script usando o Python do ambiente virtual:
-
-```bash
-./venv/bin/python authufpi.py
-```
-
-Se tudo estiver correto, uma notificação de sucesso aparecerá no canto da tela! 🎉
-
----
-
-## ⌨️ Configurando Atalhos no Linux
-
-Para facilitar o uso diário, configure um atalho apontando diretamente para o interpretador da **venv**.
-
----
-
-### Opção 1: Atalho de Teclado (Recomendado)
-
-Você pode criar uma combinação de teclas (como `Alt + L`) para autenticar instantaneamente.
-
-#### No GNOME (Ubuntu, Fedora, etc.):
-1. Abra as **Configurações** do sistema.
-2. Vá em **Teclado** > **Atalhos de Teclado** > **Exibir e personalizar atalhos**.
-3. Role até o final e clique em **Atalhos personalizados (+)**.
-4. Preencha os campos:
-   - **Nome:** `Login Wi-Fi UFPI`
-   - **Comando:** `/home/SEU_USUARIO/auth/venv/bin/python /home/SEU_USUARIO/auth/authufpi.py`  
-     *(Substitua `/home/SEU_USUARIO/auth` pelo caminho completo da pasta do projeto)*
-   - **Atalho:** Defina a combinação de teclas desejada (ex: `Alt + L`).
-5. Clique em **Adicionar**.
-
-#### No KDE Plasma:
-1. Abra as **Configurações do Sistema** > **Atalhos** > **Atalhos Personalizados**.
-2. Clique em **Editar** > **Novo** > **Atalho Global** > **Comando/URL**.
-3. Na aba **Gatilho**, escolha a tecla de atalho.
-4. Na aba **Ação**, insira: `/home/SEU_USUARIO/auth/venv/bin/python /home/SEU_USUARIO/auth/authufpi.py`.
-5. Clique em **Aplicar**.
-
----
-
-### Opção 2: Criar um Atalho no Menu de Aplicativos (`.desktop`)
-
-Se preferir abrir pelo menu de aplicativos ou fixar na barra de tarefas (Dock):
-
-1. Crie o arquivo `.desktop` no diretório de aplicações do usuário:
-   ```bash
-   nano ~/.local/share/applications/auth-ufpi.desktop
-   ```
-
-2. Cole o conteúdo abaixo (ajuste os caminhos para o seu usuário):
-   ```ini
-   [Desktop Entry]
-   Version=1.0
-   Type=Application
-   Name=Login Wi-Fi UFPI
-   Comment=Autenticação automática na rede da UFPI
-   Exec=/home/SEU_USUARIO/auth/venv/bin/python /home/SEU_USUARIO/auth/authufpi.py
-   Icon=network-wireless
-   Terminal=false
-   Categories=Network;Utility;
-   ```
-   > ⚠️ Substitua `/home/SEU_USUARIO/auth` pelo caminho absoluto no seu sistema.
-
-3. Dê permissão de execução:
-   ```bash
-   chmod +x ~/.local/share/applications/auth-ufpi.desktop
-   ```
-
-Agora basta pesquisar por **"Login Wi-Fi UFPI"** no menu do seu sistema!
-
----
-
-### Opção 3: Criar um Alias no Terminal
-
-Se você usa a linha de comando, adicione um comando simplificado que já chama o Python da venv:
-
-1. Abra o arquivo de configuração do seu shell (`~/.bashrc` ou `~/.zshrc`):
-   ```bash
-   echo "alias ufpi-auth='~/auth/venv/bin/python ~/auth/authufpi.py'" >> ~/.bashrc
-   source ~/.bashrc
-   ```
-
-2. Agora você pode autenticar de qualquer lugar digitando apenas:
-   ```bash
-   ufpi-auth
-   ```
-
----
-
-### 💡 Bônus: Autenticação Automática ao Conectar no Wi-Fi
-
-Se você utiliza o **NetworkManager** no Linux, pode fazer com que o script seja disparado automaticamente assim que você se conectar à rede da UFPI:
-
-1. Crie um script em `/etc/NetworkManager/dispatcher.d/99-ufpi-auth.sh`:
-   ```bash
-   sudo nano /etc/NetworkManager/dispatcher.d/99-ufpi-auth.sh
-   ```
-
-2. Adicione o seguinte conteúdo:
-   ```bash
-   #!/bin/bash
-   INTERFACE=$1
-   ACTION=$2
-
-   # Substitua "NOME_DO_WIFI_UFPI" pelo SSID da rede (ex: "UFPI_WIFI" ou "UFPI-Alunos")
-   # Substitua "seu_usuario" pelo seu usuário local no Linux
-   if [ "$ACTION" = "up" ]; then
-       ESSID=$(nmcli -t -f active,ssid dev wifi | grep '^yes' | cut -d: -f2)
-       if [ "$ESSID" = "NOME_DO_WIFI_UFPI" ]; then
-           su seu_usuario -c "/home/seu_usuario/auth/venv/bin/python /home/seu_usuario/auth/authufpi.py"
-       fi
-   fi
-   ```
-
-3. Torne o script executável:
-   ```bash
-   sudo chmod +x /etc/NetworkManager/dispatcher.d/99-ufpi-auth.sh
-   ```
-
----
+O GitHub Actions gera os instaladores em cada pull request. Para publicar uma versão, mude `__version__` em `authufpi.py` e suba a tag igual (`v1.0.1` para a versão `1.0.1`): os arquivos aparecem sozinhos em [Releases](https://github.com/gabreudev/auth/releases).
 
 ## 📄 Licença
 
-Este projeto é distribuído sob a licença MIT. Sinta-se livre para utilizar, modificar e contribuir!
+[MIT](LICENSE). Use, modifique e contribua à vontade.
