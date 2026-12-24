@@ -19,6 +19,8 @@ Não precisa instalar Python nem mais nada. Instale **com internet** (em casa ou
 Para conectar, abra **Login Wi-Fi UFPI** na Área de Trabalho ou aperte `Ctrl + Alt + L`.
 
 > O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura digital paga. Se você baixou pelo link acima, clique em **Mais informações > Executar assim mesmo**.
+>
+> Se aparecer que o **Controle Inteligente de Aplicativos** bloqueou, não há esse botão. Espere alguns minutos e tente de novo. Se continuar, não desligue essa proteção por causa deste programa: use a [página de login rápido](https://gabreudev.github.io/auth-ufpi-page/), que funciona no navegador.
 
 ### 🐧 Linux
 
