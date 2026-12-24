@@ -226,6 +226,14 @@ def enviar_login(conta):
     return requests.post(portal, data=dados, headers=HEADERS, timeout=10)
 
 
+def portal_aceitou(resposta):
+    if "User Authenticated" in resposta.text:
+        return True
+    if 'id="login_form"' in resposta.text:  # Recusou e mostrou o login de novo.
+        return False
+    return internet_liberada()
+
+
 def conectar():
     conta = ler_conta() or configurar()
     if not conta:
@@ -244,11 +252,10 @@ def conectar():
         if resposta.status_code != 200:
             avisar(f"Erro no login (Status {resposta.status_code})")
             return 1
-        # O portal pode responder 200 também quando recusa a senha.
-        if internet_liberada():
+        if portal_aceitou(resposta):
             avisar("Login realizado com sucesso! 📶")
             return 0
-        aviso = "A internet não liberou. Confira usuário e senha."
+        aviso = "O portal não liberou o acesso. Confira usuário e senha."
         conta = configurar(aviso=aviso)
         if not conta:
             avisar(aviso)
