@@ -11,7 +11,6 @@ import time
 import keyring
 import keyring.errors
 import requests
-import urllib3
 
 __version__ = "1.0.0"
 
@@ -222,9 +221,9 @@ def enviar_login(conta):
         "passwd": conta["senha"],
         "ok": "Login",
     }
-    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
     portal = conta.get("portal") or PORTAL_PADRAO
-    return requests.post(portal, data=dados, headers=HEADERS, verify=False, timeout=5)
+    # O certificado é conferido antes de a senha sair: rede falsa não a recebe.
+    return requests.post(portal, data=dados, headers=HEADERS, timeout=10)
 
 
 def conectar():
@@ -236,6 +235,9 @@ def conectar():
     while True:
         try:
             resposta = enviar_login(conta)
+        except requests.exceptions.SSLError:
+            avisar("O portal não provou ser da UFPI, então sua senha não foi enviada.")
+            return 1
         except requests.exceptions.RequestException:
             avisar("O portal da UFPI não respondeu. Você está no Wi-Fi da UFPI?")
             return 1
