@@ -12,7 +12,7 @@ import keyring
 import keyring.errors
 import requests
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 SISTEMA = platform.system()
 PORTAL_PADRAO = "https://login.picos.ufpi.br:6082/php/uid.php?vsys=1&rule=0"
