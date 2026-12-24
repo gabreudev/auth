@@ -11,9 +11,8 @@ import time
 import keyring
 import keyring.errors
 import requests
-import urllib3
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 SISTEMA = platform.system()
 PORTAL_PADRAO = "https://login.picos.ufpi.br:6082/php/uid.php?vsys=1&rule=0"
@@ -222,9 +221,17 @@ def enviar_login(conta):
         "passwd": conta["senha"],
         "ok": "Login",
     }
-    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
     portal = conta.get("portal") or PORTAL_PADRAO
-    return requests.post(portal, data=dados, headers=HEADERS, verify=False, timeout=5)
+    # O certificado é conferido antes de a senha sair: rede falsa não a recebe.
+    return requests.post(portal, data=dados, headers=HEADERS, timeout=10)
+
+
+def portal_aceitou(resposta):
+    if "User Authenticated" in resposta.text:
+        return True
+    if 'id="login_form"' in resposta.text:  # Recusou e mostrou o login de novo.
+        return False
+    return internet_liberada()
 
 
 def conectar():
@@ -236,17 +243,19 @@ def conectar():
     while True:
         try:
             resposta = enviar_login(conta)
+        except requests.exceptions.SSLError:
+            avisar("O portal não provou ser da UFPI, então sua senha não foi enviada.")
+            return 1
         except requests.exceptions.RequestException:
             avisar("O portal da UFPI não respondeu. Você está no Wi-Fi da UFPI?")
             return 1
         if resposta.status_code != 200:
             avisar(f"Erro no login (Status {resposta.status_code})")
             return 1
-        # O portal pode responder 200 também quando recusa a senha.
-        if internet_liberada():
+        if portal_aceitou(resposta):
             avisar("Login realizado com sucesso! 📶")
             return 0
-        aviso = "A internet não liberou. Confira usuário e senha."
+        aviso = "O portal não liberou o acesso. Confira usuário e senha."
         conta = configurar(aviso=aviso)
         if not conta:
             avisar(aviso)
