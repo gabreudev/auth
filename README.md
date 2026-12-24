@@ -104,12 +104,13 @@ Depois rode `sudo chmod 755 /etc/NetworkManager/dispatcher.d/99-ufpi-auth.sh`.
 
 - Fica só no seu computador, no cofre de senhas do sistema: o Gerenciador de Credenciais no Windows e o do seu ambiente no Linux, como o GNOME Keyring.
 - Em Linux sem cofre, fica em `~/.config/ufpi-auth/conta.json`, sem criptografia, num arquivo que só o seu usuário pode ler. O programa avisa quando isso acontece.
-- É enviada apenas ao portal da UFPI. O programa **não valida o certificado** do portal, então use somente no Wi-Fi da UFPI: uma rede falsa com o mesmo nome poderia capturar a senha.
+- É enviada apenas ao portal da UFPI. O programa confere o certificado do portal antes de enviar: se for uma rede falsa com o mesmo nome, a senha não sai do seu computador.
 
 ## 🩺 Problemas comuns
 
 - **"O portal da UFPI não respondeu"**: você não está no Wi-Fi da UFPI ou seu campus usa outro portal.
-- **"A internet não liberou"**: quase sempre é usuário ou senha errados. O programa pergunta de novo na hora.
+- **"O portal não liberou o acesso"**: quase sempre é usuário ou senha errados. O programa pergunta de novo na hora.
+- **"O portal não provou ser da UFPI"**: o certificado não confere. Veja se a data e a hora do computador estão certas; se estiverem, desconfie dessa rede e não digite sua senha nela.
 - **"Falta seu usuário e senha"**: a conta ainda não foi cadastrada. Veja a seção Configuração, acima.
 - **`ufpi-auth: comando não encontrado` no Linux**: saia da sessão e entre de novo, ou use `~/.local/bin/ufpi-auth`.
 
